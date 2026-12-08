@@ -37,26 +37,33 @@
             };
         };
         packages = {
-            raw = { pkgs, ... }: let
-                manifest = (pkgs.lib.importTOML ./Cargo.toml).package;
+            raw = { pkgs, lib, ... }: let
+                manifest = (lib.importTOML ./Cargo.toml).package;
             in pkgs.rustPlatform.buildRustPackage {
                 inherit (manifest) version;
                 pname = "mod-om-raw";
                 src = ./.;
+                RUSTFLAGS = lib.optionalString pkgs.stdenv.hostPlatform.isDarwin
+                    "-C link-arg=-Wl,-dead_strip_dylibs"; # strip unused dylib load commands
                 cargoLock = {
                     allowBuiltinFetchGit = true; # allows omitting cargoLock.outputHashes
                     lockFile = ./Cargo.lock;
                 };
-                postFixup = ''
+                postFixup = lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
+                    if otool -L $out/bin/mod-om | tail -n +2 | awk '{print $1}' | grep -E '^/nix/store/'; then
+                        echo 'assertion failed: mod-om-raw links to dylibs in the Nix store' >&2
+                        exit 1
+                    fi
+                '' + ''
                     mv $out/bin/mod-om $out/bin/mod-om-raw
                 '';
             };
-            default = { pkgs, ... }: let
+            default = { pkgs, lib, ... }: let
                 dotnetPkg = with pkgs.dotnetCorePackages; combinePackages [
                     runtime_10_0
                     sdk_10_0
                 ];
-                manifest = (pkgs.lib.importTOML ./Cargo.toml).package;
+                manifest = (lib.importTOML ./Cargo.toml).package;
             in pkgs.runCommand "mod-om-${manifest.version}" {
                 inherit (manifest) version;
                 pname = "mod-om";
@@ -66,7 +73,7 @@
                 ];
             } (''
                 makeWrapper ${attrs.self.packages.${pkgs.stdenv.hostPlatform.system}.raw}/bin/mod-om-raw $out/bin/mod-om \
-                    --prefix PATH : ${pkgs.lib.makeBinPath (with pkgs; [
+                    --prefix PATH : ${lib.makeBinPath (with pkgs; [
                         attrs.aurelia.packages.${pkgs.stdenv.hostPlatform.system}.default
                         dotnetPkg
                         mono
@@ -74,7 +81,7 @@
                     --set DOTNET_ROOT ${dotnetPkg}/share/dotnet
             '' + (let
                 mod-om = "${pkgs.stdenv.hostPlatform.emulator pkgs.buildPackages} $out/bin/mod-om";
-            in pkgs.lib.optionalString (pkgs.stdenv.hostPlatform.emulatorAvailable pkgs.buildPackages) ''
+            in lib.optionalString (pkgs.stdenv.hostPlatform.emulatorAvailable pkgs.buildPackages) ''
                 installShellCompletion --cmd mod-om \
                     --bash <(COMPLETE=bash ${mod-om}) \
                     --fish <(COMPLETE=fish ${mod-om}) \
