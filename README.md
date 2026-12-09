@@ -52,20 +52,21 @@ The script can be installed using the Nix package manager, which also automatica
 
 ## Standalone
 
-1. Download the script:
+1. [Install Aurelia](https://github.com/Drackrath/Aurelia#install)
+2. Download the script:
     * [for macOS](https://github.com/fenhl/mod-om/releases/latest/download/mod-om-aarch64-macos)
     * [for Linux (x86-64)](https://github.com/fenhl/mod-om/releases/latest/download/mod-om-x86_64-linux)
     * [for Linux (aarch64)](https://github.com/fenhl/mod-om/releases/latest/download/mod-om-aarch64-linux)
-2. Open a command line (e.g. “Terminal” or “Konsole” app)
-3. On the command line, navigate to the folder with the downloaded script in it, e.g.:
+3. Open a command line (e.g. “Terminal” or “Konsole” app)
+4. On the command line, navigate to the folder with the downloaded script in it, e.g.:
     ```
     cd Downloads
     ```
-4. Make the script executable:
+5. Make the script executable:
     ```
     chmod +x mod-om-*
     ```
-5. You can now run the script as `./mod-om-*`
+6. You can now run the script as `./mod-om-*`
 
 # Usage
 
